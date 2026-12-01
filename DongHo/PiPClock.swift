@@ -9,7 +9,7 @@ final class PiPClock: NSObject, ObservableObject {
 
     @Published var isActive = false
     @Published var errorMessage: String? = nil
-    @Published var showMillis = true {
+    @Published var showMillis = false {
         didSet { lock.lock(); renderMillis = showMillis; lock.unlock() }
     }
 
@@ -20,7 +20,7 @@ final class PiPClock: NSObject, ObservableObject {
     private let renderQueue = DispatchQueue(label: "pip.render", qos: .userInteractive)
     private let lock = NSLock()
     private var renderOffset: TimeInterval = 0
-    private var renderMillis = true
+    private var renderMillis = false
     private var silentPlayer: AVAudioPlayer?
     private let frameSize = CGSize(width: 800, height: 200)
 

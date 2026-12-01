@@ -13,13 +13,10 @@ struct ClockView: View {
                     VStack(spacing: 14) {
                         AnalogClock(date: now)
                             .frame(width: 210, height: 210)
-                        HStack(alignment: .firstTextBaseline, spacing: 0) {
-                            Text(ClockFormat.hms(now))
-                                .font(.system(size: 56, weight: .semibold, design: .rounded).monospacedDigit())
-                            Text("." + ClockFormat.millis(now))
-                                .font(.system(size: 28, weight: .medium, design: .rounded).monospacedDigit())
-                                .foregroundStyle(.orange)
-                        }
+                        Text(ClockFormat.hms(now))
+                            .font(.system(size: 64, weight: .semibold, design: .rounded).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Text(ClockFormat.longDate(now))
                             .foregroundStyle(.secondary)
                     }
@@ -61,7 +58,7 @@ struct ClockView: View {
                     if let e = pip.errorMessage {
                         Text(e).font(.caption).foregroundStyle(.red)
                     }
-                    Text("Nổi trên mọi app (Shopee, Lazada, TikTok…). Kéo để di chuyển, chụm/kéo hai ngón để đổi cỡ, vuốt vào cạnh để ẩn tạm. Bật/tắt mili giây trong Cài đặt.")
+                    Text("Nổi trên mọi app (Shopee, Lazada, TikTok…). Kéo để di chuyển, chụm/kéo hai ngón để đổi cỡ, vuốt vào cạnh để ẩn tạm.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }

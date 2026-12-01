@@ -20,11 +20,13 @@ struct SaleView: View {
                     VStack(spacing: 8) {
                         Text("Đếm ngược tới giờ mở sale")
                             .font(.headline)
-                        Text(remain > 0 ? formatDuration(remain) : "ĐÃ MỞ SALE!")
-                            .font(.system(size: remain > 0 ? 60 : 44, weight: .bold, design: .rounded).monospacedDigit())
+                        Text(remain > 0 ? formatDuration(ceil(remain), centis: false) : "ĐÃ MỞ SALE!")
+                            .font(.system(size: remain > 0 ? 64 : 44, weight: .bold, design: .rounded).monospacedDigit())
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                             .foregroundStyle(remain <= 0 ? Color.green : (remain <= 10 ? Color.red : Color.primary))
                         if remain <= 0 {
-                            Text("+" + formatDuration(-remain))
+                            Text("+" + formatDuration(-remain, centis: false))
                                 .font(.title3.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
