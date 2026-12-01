@@ -2,9 +2,12 @@ import SwiftUI
 
 @main
 struct DongHoApp: App {
+    @AppStorage("appearance") private var appearance = Appearance.system.rawValue
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .preferredColorScheme(Appearance(rawValue: appearance)?.scheme)
         }
     }
 }
@@ -18,8 +21,11 @@ struct ContentView: View {
                 .tabItem { Label("Săn sale", systemImage: "cart") }
             StopwatchView()
                 .tabItem { Label("Bấm giờ", systemImage: "stopwatch") }
+            SettingsView()
+                .tabItem { Label("Cài đặt", systemImage: "gearshape") }
         }
         .tint(.orange)
+        .minimizingTabBar()
     }
 }
 
@@ -61,8 +67,10 @@ struct CircleButton: View {
                 .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(color)
                 .frame(width: 84, height: 84)
-                .background(Circle().fill(color.opacity(0.2)))
+                .contentShape(Circle())
+                .glassCircle(tint: color)
         }
+        .buttonStyle(.plain)
         .opacity(isEnabled ? 1 : 0.4)
     }
 }

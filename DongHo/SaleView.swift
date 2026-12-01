@@ -14,14 +14,12 @@ struct SaleView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 24) {
-                Text("Đếm ngược tới giờ mở sale")
-                    .font(.headline)
-                    .padding(.top, 24)
-
+            VStack(spacing: 16) {
                 TimelineView(.animation(minimumInterval: 0.01)) { context in
                     let remain = target.timeIntervalSince(context.date.addingTimeInterval(sync.offset))
                     VStack(spacing: 8) {
+                        Text("Đếm ngược tới giờ mở sale")
+                            .font(.headline)
                         Text(remain > 0 ? formatDuration(remain) : "ĐÃ MỞ SALE!")
                             .font(.system(size: remain > 0 ? 60 : 44, weight: .bold, design: .rounded).monospacedDigit())
                             .foregroundStyle(remain <= 0 ? Color.green : (remain <= 10 ? Color.red : Color.primary))
@@ -31,17 +29,22 @@ struct SaleView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .frame(maxWidth: .infinity)
+                    .glassCard(cornerRadius: 36, padding: 24)
                 }
+                .padding(.top, 8)
 
-                DatePicker("Giờ mở sale", selection: $target,
-                           displayedComponents: [.date, .hourAndMinute])
-                    .environment(\.locale, Locale(identifier: "vi_VN"))
-
-                HStack(spacing: 10) {
-                    ForEach([0, 9, 12, 21], id: \.self) { h in
-                        Button(String(format: "%02d:00", h)) { target = SaleView.next(hour: h) }
-                            .buttonStyle(.bordered)
+                GlassSection("Giờ mở sale", systemImage: "cart") {
+                    DatePicker("Thời điểm", selection: $target,
+                               displayedComponents: [.date, .hourAndMinute])
+                        .environment(\.locale, Locale(identifier: "vi_VN"))
+                    HStack(spacing: 8) {
+                        ForEach([0, 9, 12, 21], id: \.self) { h in
+                            Button(String(format: "%02d:00", h)) { target = SaleView.next(hour: h) }
+                                .glassButton()
+                        }
                     }
+                    .frame(maxWidth: .infinity)
                 }
 
                 Button {
@@ -50,8 +53,9 @@ struct SaleView: View {
                     Label(pip.isActive ? "Tắt đồng hồ nổi" : "Bật đồng hồ nổi để săn",
                           systemImage: "pip.enter")
                         .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
                 }
-                .buttonStyle(.borderedProminent)
+                .glassButton(prominent: true)
 
                 Text("Bíp ở 3 giây cuối, rung và báo khi tới giờ. Bật đồng hồ nổi rồi mở app mua sắm để vừa canh giờ vừa bấm.")
                     .font(.caption)
@@ -60,6 +64,7 @@ struct SaleView: View {
             }
             .padding()
         }
+        .background(AppBackground())
         .onReceive(tick) { _ in checkBeep() }
         .onChange(of: target) { _ in
             lastSecond = Int.max

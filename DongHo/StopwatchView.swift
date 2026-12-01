@@ -16,8 +16,11 @@ struct StopwatchView: View {
             TimelineView(.animation(minimumInterval: 0.03, paused: !running)) { context in
                 Text(formatDuration(elapsed(at: context.date)))
                     .font(.system(size: 64, weight: .light, design: .rounded).monospacedDigit())
+                    .frame(maxWidth: .infinity)
+                    .glassCard(padding: 24)
             }
-            .padding(.top, 60)
+            .padding(.horizontal)
+            .padding(.top, 40)
 
             HStack(spacing: 60) {
                 CircleButton(title: running ? "Vòng" : "Đặt lại", color: .gray) {
@@ -49,9 +52,12 @@ struct StopwatchView: View {
                         Spacer()
                         Text(formatDuration(t - previous)).monospacedDigit()
                     }
+                    .listRowBackground(Color.clear)
                 }
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
         }
+        .background(AppBackground())
     }
 }
