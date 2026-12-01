@@ -1,0 +1,71 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+
+      - name: Tạo project Xcode
+        run: xcodegen generate
+
+      - name: Build (không ký)
+        run: |
+          xcodebuild -project DongHo.xcodeproj \
+            -scheme DongHo \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Kiểm tra widget đã được nhúng
+        run: |
+          ls -la build/Build/Products/Release-iphoneos/DongHo.app/PlugIns
+          test -d build/Build/Products/Release-iphoneos/DongHo.app/PlugIns/DongHoWidget.appex
+
+      - name: Đóng gói .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/DongHo.app Payload/
+          zip -qry DongHo.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DongHo-ipa
+          path: DongHo.ipa
+
+      # Tạo Release có file IPA. Link tải cố định luôn trỏ tới bản mới nhất:
+      # https://github.com/<tài-khoản>/DongHo/releases/latest/download/DongHo.ipa
+      - name: Tạo Release + link tải IPA
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: DongHo bản ${{ github.run_number }}
+          make_latest: true
+          files: DongHo.ipa
+          body: |
+            Tải IPA (bản mới nhất, link cố định):
+            https://github.com/${{ github.repository }}/releases/latest/download/DongHo.ipa
+
+            Tải đúng bản này:
+            https://github.com/${{ github.repository }}/releases/download/build-${{ github.run_number }}/DongHo.ipa
+
+      - name: In link tải
+        run: |
+          echo "### Link tải IPA" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://github.com/${{ github.repository }}/releases/latest/download/DongHo.ipa" >> "$GITHUB_STEP_SUMMARY"
