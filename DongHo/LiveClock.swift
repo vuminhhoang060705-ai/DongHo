@@ -8,7 +8,13 @@ final class LiveClock: ObservableObject {
     @Published var running = !Activity<ClockAttributes>.activities.isEmpty
     @Published var errorMessage: String? = nil
 
+    /// Cập nhật trạng thái (vd. khi đã bấm Tắt ở màn hình khoá / Dynamic Island)
+    func refresh() {
+        running = Activity<ClockAttributes>.activities.contains { $0.activityState == .active }
+    }
+
     func toggle(offset: Double) {
+        refresh()
         running ? stop() : start(offset: offset)
     }
 

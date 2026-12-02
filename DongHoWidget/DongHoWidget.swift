@@ -117,17 +117,36 @@ struct ClockWidget: Widget {
 
 // MARK: - Live Activity (màn hình khoá + Dynamic Island)
 
+/// Nút Tắt: bấm là kết thúc Live Activity, không cần mở app (iOS 17+)
+struct StopClockButton: View {
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            Button(intent: StopClockIntent()) {
+                Label("Tắt", systemImage: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Capsule().fill(Color.white.opacity(0.18)))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
 struct ClockLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ClockAttributes.self) { context in
             let start = ClockMath.dayStart(offset: context.state.offset)
-            HStack {
-                Image(systemName: "clock.fill").foregroundStyle(.orange)
-                Text(context.attributes.title).font(.headline)
-                Spacer()
+            HStack(spacing: 12) {
+                Image(systemName: "clock.fill")
+                    .font(.title2)
+                    .foregroundStyle(.orange)
                 LiveClockText(start: start)
                     .font(.system(size: 36, weight: .bold, design: .rounded))
-                    .frame(width: 170, alignment: .trailing)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                StopClockButton()
             }
             .padding()
             .activityBackgroundTint(Color.black.opacity(0.75))
@@ -139,6 +158,10 @@ struct ClockLiveActivity: Widget {
                     LiveClockText(start: start)
                         .font(.system(size: 42, weight: .bold, design: .rounded))
                         .foregroundStyle(.orange)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    StopClockButton()
+                        .padding(.top, 4)
                 }
             } compactLeading: {
                 Image(systemName: "clock.fill").foregroundStyle(.orange)

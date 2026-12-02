@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ClockView: View {
     @ObservedObject private var sync = TimeSync.shared
@@ -88,6 +89,10 @@ struct ClockView: View {
         .background(AppBackground())
         .onAppear {
             if sync.lastSync == nil { sync.sync() }
+            live.refresh()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            live.refresh()
         }
     }
 }
