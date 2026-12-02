@@ -14,6 +14,12 @@ final class TimeSync: ObservableObject {
     /// Giờ chuẩn hiện tại
     var now: Date { Date().addingTimeInterval(offset) }
 
+    /// Tự đồng bộ khi mở app nếu lần trước đã quá 10 phút
+    func syncIfStale() {
+        if let last = lastSync, Date().timeIntervalSince(last) < 600 { return }
+        sync()
+    }
+
     func sync() {
         guard !syncing else { return }
         syncing = true
@@ -36,7 +42,7 @@ final class TimeSync: ObservableObject {
                     self.lastSync = Date()
                     self.status = String(format: "Đã đồng bộ · máy lệch %+.3f giây", -b.offset)
                     PiPClock.shared.setOffset(b.offset)
-                    LiveClock.shared.update(offset: b.offset)
+                    LiveClock.shared.update()
                 } else {
                     self.status = "Không đồng bộ được (kiểm tra mạng)"
                 }

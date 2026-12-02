@@ -1,13 +1,31 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct DongHoApp: App {
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = NotificationDelegate.shared
+        _ = SaleStore.shared // khởi động bộ đếm bíp/rung và danh sách sale
+        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
+            DispatchQueue.main.async { SaleStore.shared.reschedule() }
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
                 .preferredColorScheme(Appearance(rawValue: appearance)?.scheme)
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                TimeSync.shared.syncIfStale()
+                LiveClock.shared.refresh()
+                LiveClock.shared.update()
+            }
         }
     }
 }
@@ -32,9 +50,17 @@ struct ContentView: View {
 // MARK: - Dùng chung
 
 enum ClockFormat {
+    /// Đọc trực tiếp từ UserDefaults để dùng được cả ở luồng vẽ đồng hồ nổi
+    static var use24h: Bool { UserDefaults.standard.object(forKey: "use24h") as? Bool ?? true }
+
     static func hms(_ d: Date) -> String {
         let c = Calendar.current.dateComponents([.hour, .minute, .second], from: d)
-        return String(format: "%02d:%02d:%02d", c.hour ?? 0, c.minute ?? 0, c.second ?? 0)
+        let h = c.hour ?? 0, m = c.minute ?? 0, s = c.second ?? 0
+        if use24h {
+            return String(format: "%02d:%02d:%02d", h, m, s)
+        }
+        let h12 = h % 12 == 0 ? 12 : h % 12
+        return String(format: "%d:%02d:%02d", h12, m, s) + (h < 12 ? " SA" : " CH")
     }
 
     static func millis(_ d: Date) -> String {

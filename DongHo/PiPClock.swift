@@ -21,11 +21,16 @@ final class PiPClock: NSObject, ObservableObject {
     private let lock = NSLock()
     private var renderOffset: TimeInterval = 0
     private var renderMillis = false
+    private var renderEvents: [SaleEvent] = []
     private var silentPlayer: AVAudioPlayer?
     private let frameSize = CGSize(width: 800, height: 200)
 
     func setOffset(_ offset: TimeInterval) {
         lock.lock(); renderOffset = offset; lock.unlock()
+    }
+
+    func setEvents(_ events: [SaleEvent]) {
+        lock.lock(); renderEvents = events; lock.unlock()
     }
 
     func setup() {
@@ -80,16 +85,22 @@ final class PiPClock: NSObject, ObservableObject {
         lock.lock()
         let offset = renderOffset
         let millis = renderMillis
+        let events = renderEvents
         lock.unlock()
 
         let now = Date().addingTimeInterval(offset)
-        guard let pixelBuffer = drawFrame(now: now, millis: millis),
+        // Đếm ngược khi còn ≤ 60 phút tới giờ sale (giữ "ĐÃ MỞ" thêm 30 giây)
+        var sale: UpcomingSale? = nil
+        if let u = events.upcoming(at: now, grace: 30), u.date.timeIntervalSince(now) <= 3600 {
+            sale = u
+        }
+        guard let pixelBuffer = drawFrame(now: now, millis: millis, sale: sale),
               let sample = Self.makeSampleBuffer(pixelBuffer) else { return }
         if displayLayer.status == .failed { displayLayer.flush() }
         displayLayer.enqueue(sample)
     }
 
-    private func drawFrame(now: Date, millis: Bool) -> CVPixelBuffer? {
+    private func drawFrame(now: Date, millis: Bool, sale: UpcomingSale?) -> CVPixelBuffer? {
         let w = Int(frameSize.width), h = Int(frameSize.height)
         let attrs: [String: Any] = [
             kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any](),
@@ -118,19 +129,65 @@ final class PiPClock: NSObject, ObservableObject {
         ctx.scaleBy(x: 1, y: -1)
 
         UIGraphicsPushContext(ctx)
-        let big: CGFloat = millis ? 104 : 130
-        let text = NSMutableAttributedString(
-            string: ClockFormat.hms(now),
-            attributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: big, weight: .bold),
-                         .foregroundColor: UIColor.white])
-        if millis {
-            text.append(NSAttributedString(
-                string: "." + ClockFormat.millis(now),
-                attributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: big * 0.6, weight: .semibold),
-                             .foregroundColor: UIColor.systemOrange]))
+        let accent = UIColor(AccentChoice.current.color)
+        let maxWidth = CGFloat(w) - 40
+
+        // Dòng 1: giờ hiện tại
+        var big: CGFloat = sale == nil ? (millis ? 104 : 130) : (millis ? 80 : 96)
+        func timeText(_ size: CGFloat) -> NSMutableAttributedString {
+            let t = NSMutableAttributedString(
+                string: ClockFormat.hms(now),
+                attributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: size, weight: .bold),
+                             .foregroundColor: accent])
+            if millis {
+                t.append(NSAttributedString(
+                    string: "." + ClockFormat.millis(now),
+                    attributes: [.font: UIFont.monospacedDigitSystemFont(ofSize: size * 0.6, weight: .semibold),
+                                 .foregroundColor: UIColor.white.withAlphaComponent(0.7)]))
+            }
+            return t
         }
-        let size = text.size()
-        text.draw(at: CGPoint(x: (CGFloat(w) - size.width) / 2, y: (CGFloat(h) - size.height) / 2))
+        var line1 = timeText(big)
+        if line1.size().width > maxWidth {
+            big *= maxWidth / line1.size().width
+            line1 = timeText(big)
+        }
+
+        // Dòng 2: đếm ngược tới giờ sale
+        var line2: NSAttributedString? = nil
+        if let sale = sale {
+            let remain = sale.date.timeIntervalSince(now)
+            let text: String
+            let color: UIColor
+            if remain > 0 {
+                text = "\(sale.event.name) · còn \(formatDuration(ceil(remain), centis: false))"
+                color = remain <= 10 ? .systemRed : UIColor.white.withAlphaComponent(0.85)
+            } else {
+                text = "\(sale.event.name) · ĐÃ MỞ!"
+                color = .systemGreen
+            }
+            var size: CGFloat = 50
+            var t = NSAttributedString(string: text, attributes: [
+                .font: UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold),
+                .foregroundColor: color])
+            if t.size().width > maxWidth {
+                size *= maxWidth / t.size().width
+                t = NSAttributedString(string: text, attributes: [
+                    .font: UIFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold),
+                    .foregroundColor: color])
+            }
+            line2 = t
+        }
+
+        let s1 = line1.size()
+        let s2 = line2?.size() ?? .zero
+        let gap: CGFloat = line2 == nil ? 0 : 4
+        var y = (CGFloat(h) - s1.height - s2.height - gap) / 2
+        line1.draw(at: CGPoint(x: (CGFloat(w) - s1.width) / 2, y: y))
+        if let line2 = line2 {
+            y += s1.height + gap
+            line2.draw(at: CGPoint(x: (CGFloat(w) - s2.width) / 2, y: y))
+        }
         UIGraphicsPopContext()
         return pb
     }

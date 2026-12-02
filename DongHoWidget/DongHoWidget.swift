@@ -135,46 +135,87 @@ struct StopClockButton: View {
     }
 }
 
+/// Dòng đếm ngược tới giờ sale (hệ thống tự cập nhật từng giây)
+struct SaleCountdownRow: View {
+    let name: String
+    let date: Date
+    let accent: Color
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "cart.fill")
+                .foregroundStyle(accent)
+            Text(name)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            Text("còn")
+                .font(.subheadline)
+                .foregroundStyle(.white.opacity(0.7))
+            Text(timerInterval: Date()...date, countsDown: true)
+                .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(accent)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 96, alignment: .trailing)
+        }
+    }
+}
+
 struct ClockLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: ClockAttributes.self) { context in
             let start = ClockMath.dayStart(offset: context.state.offset)
-            HStack(spacing: 12) {
-                Image(systemName: "clock.fill")
-                    .font(.title2)
-                    .foregroundStyle(.orange)
-                LiveClockText(start: start)
-                    .font(.system(size: 36, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                StopClockButton()
+            let accent = AccentChoice(rawValue: context.state.accent)?.color ?? .orange
+            VStack(spacing: 10) {
+                HStack(spacing: 12) {
+                    Image(systemName: "clock.fill")
+                        .font(.title2)
+                        .foregroundStyle(accent)
+                    LiveClockText(start: start)
+                        .font(.system(size: 36, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    StopClockButton()
+                }
+                if let name = context.state.saleName, let date = context.state.saleDate, date > Date() {
+                    SaleCountdownRow(name: name, date: date, accent: accent)
+                }
             }
             .padding()
             .activityBackgroundTint(Color.black.opacity(0.75))
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let start = ClockMath.dayStart(offset: context.state.offset)
+            let accent = AccentChoice(rawValue: context.state.accent)?.color ?? .orange
+            let size: CGFloat = context.state.bigText ? 52 : 42
             return DynamicIsland {
-                // Giờ và nút ✕ cùng một hàng, căn giữa theo chiều dọc
                 DynamicIslandExpandedRegion(.bottom) {
-                    ZStack(alignment: .trailing) {
-                        LiveClockText(start: start)
-                            .font(.system(size: 42, weight: .bold, design: .rounded))
-                            .foregroundStyle(.orange)
-                            .frame(maxWidth: .infinity)
-                        StopClockButton(size: 38)
+                    VStack(spacing: 8) {
+                        // Giờ và nút ✕ cùng một hàng, căn giữa theo chiều dọc
+                        ZStack(alignment: .trailing) {
+                            LiveClockText(start: start)
+                                .font(.system(size: size, weight: .bold, design: .rounded))
+                                .foregroundStyle(accent)
+                                .frame(maxWidth: .infinity)
+                            StopClockButton(size: 38)
+                        }
+                        if let name = context.state.saleName, let date = context.state.saleDate, date > Date() {
+                            SaleCountdownRow(name: name, date: date, accent: accent)
+                        }
                     }
                     .padding(.horizontal, 8)
                     .padding(.bottom, 6)
                 }
             } compactLeading: {
-                Image(systemName: "clock.fill").foregroundStyle(.orange)
+                Image(systemName: "clock.fill").foregroundStyle(accent)
             } compactTrailing: {
                 LiveClockText(start: start)
                     .font(.system(size: 14, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(accent)
                     .frame(width: 66)
             } minimal: {
-                Image(systemName: "clock.fill").foregroundStyle(.orange)
+                Image(systemName: "clock.fill").foregroundStyle(accent)
             }
         }
     }

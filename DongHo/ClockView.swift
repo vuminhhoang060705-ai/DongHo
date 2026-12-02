@@ -41,6 +41,12 @@ struct ClockView: View {
                             .glassButton(prominent: true)
                             .disabled(sync.syncing)
                     }
+                    if sync.lastSync != nil && abs(sync.offset) > 0.5 {
+                        Label("Giờ máy lệch \(String(format: "%.1f", abs(sync.offset))) giây so với giờ chuẩn. App đã tự bù, nhưng nên bật Cài đặt → Cài đặt chung → Ngày & Giờ → Đặt tự động.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    }
                 }
 
                 GlassSection("Đồng hồ nổi", systemImage: "pip") {
@@ -66,7 +72,7 @@ struct ClockView: View {
 
                 GlassSection("Màn hình khoá", systemImage: "lock.iphone") {
                     Button {
-                        live.toggle(offset: sync.offset)
+                        live.toggle()
                     } label: {
                         Label(live.running ? "Tắt trên màn hình khoá" : "Hiện trên màn hình khoá & Dynamic Island",
                               systemImage: "lock.iphone")
@@ -88,7 +94,7 @@ struct ClockView: View {
         }
         .background(AppBackground())
         .onAppear {
-            if sync.lastSync == nil { sync.sync() }
+            sync.syncIfStale()
             live.refresh()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in

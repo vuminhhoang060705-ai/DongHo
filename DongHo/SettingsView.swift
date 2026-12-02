@@ -27,6 +27,16 @@ struct SettingsView: View {
     @ObservedObject private var pip = PiPClock.shared
     @ObservedObject private var sync = TimeSync.shared
 
+    @AppStorage("use24h") private var use24h = true
+    @AppStorage("accent") private var accent = AccentChoice.orange.rawValue
+    @AppStorage("bigIsland") private var bigIsland = false
+    @AppStorage("vibrate10") private var vibrate10 = true
+    @AppStorage("beep3") private var beep3 = true
+    @AppStorage("remind300") private var remind300 = true
+    @AppStorage("remind60") private var remind60 = true
+    @AppStorage("remind10") private var remind10 = false
+    @AppStorage("remind0") private var remind0 = true
+
     private var version: String {
         let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
         let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"
@@ -49,8 +59,49 @@ struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
 
-                    GlassSection("Đồng hồ nổi", systemImage: "pip") {
-                        Toggle("Hiện mili giây", isOn: $pip.showMillis)
+                    GlassSection("Đồng hồ", systemImage: "clock") {
+                        Toggle("Định dạng 24 giờ", isOn: $use24h)
+                        Text("Tắt để hiện kiểu 12 giờ (SA/CH) trong app và đồng hồ nổi. Dynamic Island luôn hiện 24 giờ.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Divider()
+                        Text("Màu chữ đồng hồ nổi & Dynamic Island")
+                        HStack(spacing: 12) {
+                            ForEach(AccentChoice.allCases) { choice in
+                                Button {
+                                    accent = choice.rawValue
+                                } label: {
+                                    Circle()
+                                        .fill(choice.color)
+                                        .frame(width: 34, height: 34)
+                                        .overlay(Circle().stroke(Color.primary.opacity(0.25), lineWidth: 1))
+                                        .overlay(
+                                            Image(systemName: "checkmark")
+                                                .font(.system(size: 14, weight: .bold))
+                                                .foregroundStyle(choice == .white ? Color.black : Color.white)
+                                                .opacity(accent == choice.rawValue ? 1 : 0)
+                                        )
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(choice.title)
+                            }
+                        }
+                        Divider()
+                        Toggle("Chữ lớn trên Dynamic Island", isOn: $bigIsland)
+                        Toggle("Hiện mili giây ở đồng hồ nổi", isOn: $pip.showMillis)
+                    }
+
+                    GlassSection("Nhắc giờ sale", systemImage: "bell.badge") {
+                        Toggle("Trước 5 phút", isOn: $remind300)
+                        Toggle("Trước 1 phút", isOn: $remind60)
+                        Toggle("Trước 10 giây", isOn: $remind10)
+                        Toggle("Đúng giờ mở sale", isOn: $remind0)
+                        Divider()
+                        Toggle("Rung theo nhịp 10 giây cuối", isOn: $vibrate10)
+                        Toggle("Bíp 3 giây cuối", isOn: $beep3)
+                        Text("Rung và bíp hoạt động khi app đang mở hoặc đồng hồ nổi đang bật.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
 
                     GlassSection("Giờ chuẩn", systemImage: "antenna.radiowaves.left.and.right") {
@@ -82,6 +133,12 @@ struct SettingsView: View {
             }
             .background(AppBackground())
             .navigationTitle("Cài đặt")
+            .onChange(of: remind300) { _ in SaleStore.shared.reschedule() }
+            .onChange(of: remind60) { _ in SaleStore.shared.reschedule() }
+            .onChange(of: remind10) { _ in SaleStore.shared.reschedule() }
+            .onChange(of: remind0) { _ in SaleStore.shared.reschedule() }
+            .onChange(of: accent) { _ in LiveClock.shared.update() }
+            .onChange(of: bigIsland) { _ in LiveClock.shared.update() }
         }
     }
 }
