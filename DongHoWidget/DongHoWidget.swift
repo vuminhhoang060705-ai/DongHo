@@ -15,9 +15,43 @@ struct DongHoWidgetBundle: WidgetBundle {
 struct LiveClockText: View {
     let start: Date
     var body: some View {
-        Text(timerInterval: start...start.addingTimeInterval(86_400), countsDown: false)
-            .monospacedDigit()
-            .multilineTextAlignment(.center)
+        Group {
+            if #available(iOS 18.0, *) {
+                // Giờ thật, hệ thống tự cập nhật từng giây, không bị dừng lúc nửa đêm
+                Text(.currentDate, format: Date.FormatStyle.dateTime
+                    .hour(.twoDigits(amPM: .omitted))
+                    .minute(.twoDigits)
+                    .second(.twoDigits)
+                    .locale(Locale(identifier: "en_GB")))
+            } else {
+                Text(timerInterval: start...start.addingTimeInterval(86_400), countsDown: false)
+            }
+        }
+        .monospacedDigit()
+        .multilineTextAlignment(.center)
+    }
+}
+
+/// Đếm ngược luôn đủ giờ:phút:giây (00:00:01)
+struct CountdownText: View {
+    let date: Date
+    var body: some View {
+        if #available(iOS 18.0, *) {
+            // Chuỗi mẫu ẩn giữ độ rộng; cắt bỏ dấu "−" ở đầu nếu hệ thống thêm vào
+            Text("00:00:00")
+                .monospacedDigit()
+                .hidden()
+                .overlay(alignment: .trailing) {
+                    Text(TimeDataSource<Date>.durationOffset(to: date),
+                         format: .time(pattern: .hourMinuteSecond(padHourToLength: 2)))
+                        .monospacedDigit()
+                        .fixedSize()
+                }
+                .clipped()
+        } else {
+            Text(timerInterval: Date()...date, countsDown: true)
+                .monospacedDigit()
+        }
     }
 }
 
@@ -153,11 +187,10 @@ struct SaleCountdownRow: View {
             Text("còn")
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.7))
-            Text(timerInterval: Date()...date, countsDown: true)
-                .font(.system(size: 20, weight: .bold, design: .rounded).monospacedDigit())
+            CountdownText(date: date)
+                .font(.system(size: 20, weight: .bold, design: .rounded))
                 .foregroundStyle(accent)
-                .multilineTextAlignment(.trailing)
-                .frame(width: 96, alignment: .trailing)
+                .frame(width: 104, alignment: .trailing)
         }
     }
 }

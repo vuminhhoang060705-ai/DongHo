@@ -112,7 +112,6 @@ func formatDuration(_ t: TimeInterval, centis: Bool = true) -> String {
             ? String(format: "%d:%02d:%02d.%02d", h, m, s, cs)
             : String(format: "%02d:%02d.%02d", m, s, cs)
     }
-    return h > 0
-        ? String(format: "%d:%02d:%02d", h, m, s)
-        : String(format: "%02d:%02d", m, s)
+    // Luôn đủ giờ:phút:giây, ví dụ 00:00:01
+    return String(format: "%02d:%02d:%02d", h, m, s)
 }
