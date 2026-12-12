@@ -32,26 +32,13 @@ struct LiveClockText: View {
     }
 }
 
-/// Đếm ngược luôn đủ giờ:phút:giây (00:00:01)
+/// Đếm ngược tới giờ sale (kiểu đếm giờ gốc của iOS, hiển thị ổn định trên Live Activity)
 struct CountdownText: View {
     let date: Date
     var body: some View {
-        if #available(iOS 18.0, *) {
-            // Chuỗi mẫu ẩn giữ độ rộng; cắt bỏ dấu "−" ở đầu nếu hệ thống thêm vào
-            Text("00:00:00")
-                .monospacedDigit()
-                .hidden()
-                .overlay(alignment: .trailing) {
-                    Text(TimeDataSource<Date>.durationOffset(to: date),
-                         format: .time(pattern: .hourMinuteSecond(padHourToLength: 2)))
-                        .monospacedDigit()
-                        .fixedSize()
-                }
-                .clipped()
-        } else {
-            Text(timerInterval: Date()...date, countsDown: true)
-                .monospacedDigit()
-        }
+        Text(timerInterval: Date()...date, countsDown: true)
+            .monospacedDigit()
+            .multilineTextAlignment(.trailing)
     }
 }
 
@@ -225,11 +212,14 @@ struct ClockLiveActivity: Widget {
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
-                        // Giờ và nút ✕ cùng một hàng, căn giữa theo chiều dọc
-                        ZStack(alignment: .trailing) {
+                        // Giờ ở giữa, nút ✕ có chỗ riêng bên phải (ô trống cùng cỡ bên trái để giờ nằm chính giữa)
+                        HStack(spacing: 8) {
+                            Color.clear.frame(width: 38, height: 38)
                             LiveClockText(start: start)
                                 .font(.system(size: size, weight: .bold, design: .rounded))
                                 .foregroundStyle(accent)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
                                 .frame(maxWidth: .infinity)
                             StopClockButton(size: 38)
                         }
