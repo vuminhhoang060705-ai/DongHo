@@ -35,6 +35,7 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             CODE_SIGN_IDENTITY="" \
@@ -58,11 +59,15 @@ jobs:
 
       # Tạo Release có file IPA. Link tải cố định luôn trỏ tới bản mới nhất:
       # https://github.com/<tài-khoản>/DongHo/releases/latest/download/DongHo.ipa
+      - name: Đọc số phiên bản
+        id: ver
+        run: echo "version=$(grep MARKETING_VERSION project.yml | head -1 | sed 's/[^0-9.]//g')" >> "$GITHUB_OUTPUT"
+
       - name: Tạo Release + link tải IPA
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: DongHo bản ${{ github.run_number }}
+          name: Đồng Hồ ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
           make_latest: true
           files: DongHo.ipa
           body: |

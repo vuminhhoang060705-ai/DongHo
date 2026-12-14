@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum Appearance: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -31,6 +32,7 @@ struct SettingsView: View {
     @AppStorage("accent") private var accent = AccentChoice.orange.rawValue
     @AppStorage("bigIsland") private var bigIsland = false
     @AppStorage("vibrate10") private var vibrate10 = true
+    @AppStorage("keepAwake") private var keepAwake = false
     @AppStorage("beep3") private var beep3 = true
     @AppStorage("remind300") private var remind300 = true
     @AppStorage("remind60") private var remind60 = true
@@ -99,6 +101,7 @@ struct SettingsView: View {
                         Divider()
                         Toggle("Rung theo nhịp 10 giây cuối", isOn: $vibrate10)
                         Toggle("Bíp 3 giây cuối", isOn: $beep3)
+                        Toggle("Giữ màn hình luôn sáng khi mở app", isOn: $keepAwake)
                         Text("Rung và bíp hoạt động khi app đang mở hoặc đồng hồ nổi đang bật.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -139,6 +142,8 @@ struct SettingsView: View {
             .onChange(of: remind0) { _ in SaleStore.shared.reschedule() }
             .onChange(of: accent) { _ in LiveClock.shared.update() }
             .onChange(of: bigIsland) { _ in LiveClock.shared.update() }
+            .onChange(of: keepAwake) { on in UIApplication.shared.isIdleTimerDisabled = on }
+            .onChange(of: accent) { _ in StopwatchActivity.sync(StopwatchState.load()) }
         }
     }
 }

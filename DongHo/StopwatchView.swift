@@ -1,21 +1,48 @@
 import SwiftUI
+import UIKit
 
-struct StopwatchView: View {
-    @State private var startDate: Date? = nil
-    @State private var accumulated: TimeInterval = 0
-    @State private var laps: [TimeInterval] = []   // mốc thời gian, mới nhất ở đầu
+/// Giữ trạng thái bấm giờ, đồng bộ với nút bấm trên Dynamic Island
+final class StopwatchStore: ObservableObject {
+    static let shared = StopwatchStore()
 
-    private var running: Bool { startDate != nil }
+    @Published private(set) var state = StopwatchState.load()
 
-    private func elapsed(at now: Date) -> TimeInterval {
-        accumulated + (startDate.map { now.timeIntervalSince($0) } ?? 0)
+    private init() {
+        NotificationCenter.default.addObserver(forName: .stopwatchChanged, object: nil, queue: .main) { [weak self] _ in
+            self?.reload()
+        }
     }
 
+    func reload() {
+        let s = StopwatchState.load()
+        if s != state { state = s }
+    }
+
+    private func apply(_ change: (inout StopwatchState) -> Void) {
+        var s = state
+        change(&s)
+        state = s
+        s.save()
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    func toggle() { apply { $0.toggle() } }
+    func lap() { apply { $0.lap() } }
+    func reset() { apply { $0.reset() } }
+}
+
+struct StopwatchView: View {
+    @ObservedObject private var store = StopwatchStore.shared
+
+    private var state: StopwatchState { store.state }
+
     var body: some View {
-        VStack(spacing: 30) {
-            TimelineView(.animation(minimumInterval: 0.03, paused: !running)) { context in
-                Text(formatDuration(elapsed(at: context.date)))
+        VStack(spacing: 24) {
+            TimelineView(.animation(minimumInterval: 0.03, paused: !state.running)) { context in
+                Text(formatDuration(state.elapsed(at: context.date)))
                     .font(.system(size: 64, weight: .light, design: .rounded).monospacedDigit())
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                     .frame(maxWidth: .infinity)
                     .glassCard(padding: 24)
             }
@@ -23,32 +50,28 @@ struct StopwatchView: View {
             .padding(.top, 40)
 
             HStack(spacing: 60) {
-                CircleButton(title: running ? "Vòng" : "Đặt lại", color: .gray) {
-                    if running {
-                        laps.insert(elapsed(at: Date()), at: 0)
-                    } else {
-                        accumulated = 0
-                        laps = []
-                    }
+                CircleButton(title: state.running ? "Vòng" : "Đặt lại", color: .gray) {
+                    state.running ? store.lap() : store.reset()
                 }
-                .disabled(!running && accumulated == 0)
+                .disabled(state.isZero)
 
-                CircleButton(title: running ? "Dừng" : "Bắt đầu",
-                             color: running ? .red : .green) {
-                    if let s = startDate {
-                        accumulated += Date().timeIntervalSince(s)
-                        startDate = nil
-                    } else {
-                        startDate = Date()
-                    }
+                CircleButton(title: state.running ? "Dừng" : (state.isZero ? "Bắt đầu" : "Tiếp tục"),
+                             color: state.running ? .red : .green) {
+                    store.toggle()
                 }
             }
 
+            Text("Thoát ra ngoài vẫn chạy và hiện trên Dynamic Island, có nút tạm dừng, vòng và ✕ để đặt lại.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal)
+
             List {
-                ForEach(Array(laps.enumerated()), id: \.offset) { i, t in
-                    let previous = i + 1 < laps.count ? laps[i + 1] : 0
+                ForEach(Array(state.laps.enumerated()), id: \.offset) { i, t in
+                    let previous = i + 1 < state.laps.count ? state.laps[i + 1] : 0
                     HStack {
-                        Text("Vòng \(laps.count - i)")
+                        Text("Vòng \(state.laps.count - i)")
                         Spacer()
                         Text(formatDuration(t - previous)).monospacedDigit()
                     }
@@ -59,5 +82,6 @@ struct StopwatchView: View {
             .scrollContentBackground(.hidden)
         }
         .background(AppBackground())
+        .onAppear { store.reload() }
     }
 }

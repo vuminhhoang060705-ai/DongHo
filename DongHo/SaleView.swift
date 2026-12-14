@@ -49,7 +49,7 @@ struct SaleView: View {
             VStack(spacing: 8) {
                 if let next = next {
                     let remain = next.date.timeIntervalSince(now)
-                    Text("\(next.event.name) · \(next.event.timeText)")
+                    Text(next.event.name.contains(next.event.timeText) ? next.event.name : "\(next.event.name) · \(next.event.timeText)")
                         .font(.headline)
                         .lineLimit(1)
                     Text(remain > 0 ? formatDuration(ceil(remain), centis: false) : "ĐÃ MỞ SALE!")

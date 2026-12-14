@@ -1,12 +1,14 @@
 import WidgetKit
 import SwiftUI
 import ActivityKit
+import AppIntents
 
 @main
 struct DongHoWidgetBundle: WidgetBundle {
     var body: some Widget {
         ClockWidget()
         ClockLiveActivity()
+        StopwatchLiveActivity()
     }
 }
 
@@ -239,6 +241,129 @@ struct ClockLiveActivity: Widget {
                     .frame(width: 66)
             } minimal: {
                 Image(systemName: "clock.fill").foregroundStyle(accent)
+            }
+        }
+    }
+}
+
+// MARK: - Bấm giờ trên Dynamic Island / màn hình khoá
+
+private func stopwatchText(_ t: TimeInterval) -> String {
+    let total = Int(t)
+    return String(format: "%02d:%02d:%02d", total / 3600, (total % 3600) / 60, total % 60)
+}
+
+/// Số bấm giờ: đang chạy thì hệ thống tự đếm, đang dừng thì hiện số cố định
+struct StopwatchTimeText: View {
+    let state: StopwatchAttributes.ContentState
+    var body: some View {
+        Group {
+            if let since = state.runningSince {
+                Text(timerInterval: since...since.addingTimeInterval(60 * 60 * 24 * 30), countsDown: false)
+            } else {
+                Text(stopwatchText(state.pausedElapsed))
+            }
+        }
+        .monospacedDigit()
+        .multilineTextAlignment(.center)
+    }
+}
+
+/// Nút tròn trên Live Activity
+struct StopwatchRoundButton<Intent: AppIntent>: View {
+    let intent: Intent
+    let systemImage: String
+    var tint: Color = .white
+    var size: CGFloat = 38
+
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            Button(intent: intent) {
+                Image(systemName: systemImage)
+                    .font(.system(size: size * 0.4, weight: .bold))
+                    .foregroundStyle(tint)
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(tint.opacity(0.2)))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+struct StopwatchControls: View {
+    let state: StopwatchAttributes.ContentState
+    let accent: Color
+
+    var body: some View {
+        if #available(iOS 17.0, *) {
+            HStack(spacing: 10) {
+                if state.runningSince != nil {
+                    StopwatchRoundButton(intent: StopwatchLapIntent(), systemImage: "flag.fill")
+                }
+                StopwatchRoundButton(intent: StopwatchToggleIntent(),
+                                     systemImage: state.runningSince != nil ? "pause.fill" : "play.fill",
+                                     tint: accent)
+                StopwatchRoundButton(intent: StopwatchResetIntent(), systemImage: "xmark")
+            }
+        }
+    }
+}
+
+struct StopwatchLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: StopwatchAttributes.self) { context in
+            let accent = AccentChoice(rawValue: context.state.accent)?.color ?? .orange
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(context.state.runningSince != nil ? "Bấm giờ" : "Tạm dừng",
+                          systemImage: "stopwatch.fill")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(accent)
+                    StopwatchTimeText(state: context.state)
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.leading)
+                    if context.state.lapCount > 0 {
+                        Text("\(context.state.lapCount) vòng")
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.7))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                StopwatchControls(state: context.state, accent: accent)
+            }
+            .padding()
+            .activityBackgroundTint(Color.black.opacity(0.75))
+            .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            let accent = AccentChoice(rawValue: context.state.accent)?.color ?? .orange
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.bottom) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "stopwatch.fill")
+                            .font(.title3)
+                            .foregroundStyle(accent)
+                        StopwatchTimeText(state: context.state)
+                            .font(.system(size: 36, weight: .bold, design: .rounded))
+                            .foregroundStyle(context.state.runningSince != nil ? Color.white : Color.white.opacity(0.6))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .frame(maxWidth: .infinity)
+                        StopwatchControls(state: context.state, accent: accent)
+                    }
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 6)
+                }
+            } compactLeading: {
+                Image(systemName: context.state.runningSince != nil ? "stopwatch.fill" : "pause.fill")
+                    .foregroundStyle(accent)
+            } compactTrailing: {
+                StopwatchTimeText(state: context.state)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(accent)
+                    .frame(width: 66)
+            } minimal: {
+                Image(systemName: "stopwatch.fill").foregroundStyle(accent)
             }
         }
     }

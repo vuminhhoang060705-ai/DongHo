@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 @main
@@ -22,6 +23,9 @@ struct DongHoApp: App {
         }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
+                StopwatchStore.shared.reload()
+                StopwatchActivity.sync(StopwatchState.load())
+                UIApplication.shared.isIdleTimerDisabled = UserDefaults.standard.bool(forKey: "keepAwake")
                 TimeSync.shared.syncIfStale()
                 LiveClock.shared.refresh()
                 LiveClock.shared.update()
