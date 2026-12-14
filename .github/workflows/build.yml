@@ -63,13 +63,18 @@ jobs:
         id: ver
         run: echo "version=$(grep MARKETING_VERSION project.yml | head -1 | sed 's/[^0-9.]//g')" >> "$GITHUB_OUTPUT"
 
+      - name: Tạo bản IPA có tên phiên bản
+        run: cp DongHo.ipa "DongHo-${{ steps.ver.outputs.version }}-build${{ github.run_number }}.ipa"
+
       - name: Tạo Release + link tải IPA
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Đồng Hồ ${{ steps.ver.outputs.version }} (build ${{ github.run_number }})
           make_latest: true
-          files: DongHo.ipa
+          files: |
+            DongHo.ipa
+            DongHo-${{ steps.ver.outputs.version }}-build${{ github.run_number }}.ipa
           body: |
             Tải IPA (bản mới nhất, link cố định):
             https://github.com/${{ github.repository }}/releases/latest/download/DongHo.ipa
